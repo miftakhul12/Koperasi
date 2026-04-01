@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#2c3e50">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiS29wZXJhc2kgTWFuYWdlciIsInNob3J0X25hbWUiOiJLb3BlcmFzaSIsInN0YXJ0X3VybCI6Ii4va29wZXJhc2ktbWFuYWdlci5odG1sIiwiZGlzcGxheSI6InN0YW5kYWxvbmUiLCJiYWNrZ3JvdW5kX2NvbG9yIjoiI2Y1ZjVmNSIsInRoZW1lX2NvbG9yIjoiIzJjM2U1MCJ9">
+    <title>Koperasi Manager</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsqr/1.4.0/jsQR.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        header { background: #2c3e50; color: white; padding: 20px; text-align: center; margin-bottom: 20px; border-radius: 8px; }
+        .nav { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .nav button { padding: 12px 20px; border: none; background: #3498db; color: white; cursor: pointer; border-radius: 5px; }
+        .nav button.active { background: #e74c3c; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; }
+        button.btn { padding: 12px 25px; background: #27ae60; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        button.btn-danger { background: #e74c3c; padding: 8px 15px; border: none; border-radius: 4px; color: white; cursor: pointer; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #34495e; color: white; }
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .stat-box { background: white; padding: 20px; border-radius: 8px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .stat-box h3 { font-size: 24px; color: #2c3e50; }
+        .hidden { display: none; }
+        .text-right { text-align: right; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; color: white; }
+        .badge-success { background: #27ae60; }
+        .badge-warning { background: #f39c12; }
+        @media print { .nav { display: none; } }
+        
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .container { padding: 10px; }
+            header { padding: 15px; }
+            header h1 { font-size: 20px; }
+            .nav { gap: 5px; }
+            .nav button { padding: 10px 12px; font-size: 12px; flex: 1; min-width: 60px; }
+            .stats { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+            .stat-box { padding: 15px; }
+            .stat-box h3 { font-size: 18px; }
+            th, td { padding: 8px; font-size: 12px; }
+            .card { padding: 15px; }
+            button.btn { padding: 12px 20px; font-size: 14px; width: 100%; }
+            input, select, textarea { font-size: 16px; /* Prevent zoom on iOS */ }
+        }
+        
+        .qr-container { text-align: center; padding: 20px; }
+        #qrcode { margin: 20px auto; }
+        .scan-area { width: 100%; max-width: 300px; margin: 0 auto; }
+        #video { width: 100%; border-radius: 8px; }
+        .sync-buttons { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 15px; }
+        .sync-buttons button { flex: 1; min-width: 120px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header><h1>Koperasi Manager</h1><p>Sistem Akuntansi Sederhana</p></header>
+        <div class="nav">
+            <button onclick="showPage('dashboard')" class="active" id="nav-dashboard">Dashboard</button>
+            <button onclick="showPage('anggota')" id="nav-anggota">Anggota</button>
+            <button onclick="showPage('simpanan')" id="nav-simpanan">Simpanan</button>
+            <button onclick="showPage('pinjaman')" id="nav-pinjaman">Pinjaman</button>
+            <button onclick="showPage('transaksi')" id="nav-transaksi">Transaksi</button>
+            <button onclick="showPage('hutangpiutang')" id="nav-hutangpiutang">Hutang/Piutang</button>
+            <button onclick="showPage('laporan')" id="nav-laporan">Laporan</button>
+            <button onclick="showPage('sync')" id="nav-sync" style="background:#e91e63">📱 Sync</button>
+            <button onclick="exportData()" style="background:#f39c12">💾 Export</button>
+            <button onclick="document.getElementById('file-import').click()" style="background:#9b59b6">📥 Import</button>
+            <input type="file" id="file-import" class="hidden" accept=".json" onchange="importData(this)">
+        </div>
+
+        <div id="page-dashboard" class="page">
+            <div class="stats">
+                <div class="stat-box"><h3 id="st-pendapatan">Rp 0</h3><p>Pendapatan</p></div>
+                <div class="stat-box"><h3 id="st-pengeluaran">Rp 0</h3><p>Pengeluaran</p></div>
+                <div class="stat-box"><h3 id="st-saldo">Rp 0</h3><p>Saldo</p></div>
+                <div class="stat-box"><h3 id="st-anggota">0</h3><p>Anggota</p></div>
+            </div>
+            <div class="card">
+                <h2>Ringkasan Simpanan</h2>
+                <table>
+                    <tr><th>Jenis</th><th class="text-right">Total</th></tr>
+                    <tr><td>Pokok</td><td class="text-right" id="sum-pokok">Rp 0</td></tr>
+                    <tr><td>Wajib</td><td class="text-right" id="sum-wajib">Rp 0</td></tr>
+                    <tr><td>Sukarela</td><td class="text-right" id="sum-sukarela">Rp 0</td></tr>
+                    <tr style="background:#e8f4f8"><th>Total</th><th class="text-right" id="sum-total">Rp 0</th></tr>
+                </table>
+            </div>
+        </div>
+
+        <div id="page-anggota" class="page hidden">
+            <div class="card">
+                <h2>Tambah Anggota</h2>
+                <form onsubmit="saveAnggota(event)">
+                    <div class="form-group"><label>ID Anggota</label><input type="text" id="a-id" required></div>
+                    <div class="form-group"><label>Nama</label><input type="text" id="a-nama" required></div>
+                    <div class="form-group"><label>Alamat</label><textarea id="a-alamat"></textarea></div>
+                    <div class="form-group"><label>No Telepon</label><input type="text" id="a-telp"></div>
+                    <div class="form-group"><label>Tanggal Masuk</label><input type="date" id="a-tanggal" required></div>
+                    <button type="submit" class="btn">Simpan</button>
+                </form>
+            </div>
+            <div class="card">
+                <h2>Daftar Anggota</h2>
+                <table id="tbl-anggota"><tr><th>ID</th><th>Nama</th><th>Telepon</th><th>Aksi</th></tr></table>
+            </div>
+        </div>
+
+        <div id="page-simpanan" class="page hidden">
+            <div class="card">
+                <h2>Input Simpanan</h2>
+                <form onsubmit="saveSimpanan(event)">
+                    <div class="form-group"><label>Anggota</label><select id="s-anggota" required></select></div>
+                    <div class="form-group"><label>Jenis</label><select id="s-jenis" required>
+                        <option value="Pokok">Pokok</option><option value="Wajib">Wajib</option><option value="Sukarela">Sukarela</option>
+                    </select></div>
+                    <div class="form-group"><label>Jumlah (Rp)</label><input type="number" id="s-jumlah" required></div>
+                    <div class="form-group"><label>Tanggal</label><input type="date" id="s-tanggal" required></div>
+                    <button type="submit" class="btn">Simpan</button>
+                </form>
+            </div>
+            <div class="card">
+                <h2>Riwayat Simpanan</h2>
+                <table id="tbl-simpanan"><tr><th>Tanggal</th><th>Anggota</th><th>Jenis</th><th>Jumlah</th></tr></table>
+            </div>
+        </div>
+
+        <div id="page-pinjaman" class="page hidden">
+            <div class="card">
+                <h2>Input Pinjaman</h2>
+                <form onsubmit="savePinjaman(event)">
+                    <div class="form-group"><label>Anggota</label><select id="p-anggota" required></select></div>
+                    <div class="form-group"><label>Jumlah (Rp)</label><input type="number" id="p-jumlah" required></div>
+                    <div class="form-group"><label>Bunga %/bulan</label><input type="number" id="p-bunga" step="0.1" value="1" required></div>
+                    <div class="form-group"><label>Tenor (bulan)</label><input type="number" id="p-tenor" value="12" required></div>
+                    <div class="form-group"><label>Tanggal</label><input type="date" id="p-tanggal" required></div>
+                    <button type="submit" class="btn">Simpan</button>
+                </form>
+            </div>
+            <div class="card">
+                <h2>Input Angsuran</h2>
+                <form onsubmit="saveAngsuran(event)">
+                    <div class="form-group"><label>Pinjaman</label><select id="ang-pinjaman" required></select></div>
+                    <div class="form-group"><label>Jumlah (Rp)</label><input type="number" id="ang-jumlah" required></div>
+                    <div class="form-group"><label>Tanggal</label><input type="date" id="ang-tanggal" required></div>
+                    <button type="submit" class="btn">Simpan</button>
+                </form>
+            </div>
+            <div class="card">
+                <h2>Data Pinjaman</h2>
+                <table id="tbl-pinjaman"><tr><th>Tanggal</th><th>Anggota</th><th>Jumlah</th><th>Cicilan/Bln</th><th>Sisa</th><th>Status</th></tr></table>
+            </div>
+        </div>
+
+        <div id="page-transaksi" class="page hidden">
+            <div class="card">
+                <h2>Jurnal Umum</h2>
+                <form onsubmit="saveTransaksi(event)">
+                    <div class="form-group"><label>Tanggal</label><input type="date" id="t-tanggal" required></div>
+                    <div class="form-group"><label>Kode</label><input type="text" id="t-kode" required></div>
+                    <div class="form-group"><label>Keterangan</label><textarea id="t-ket" required></textarea></div>
+                    <div class="form-group"><label>Akun</label><select id="t-akun">
+                        <option>Kas</option><option>Bank</option><option>Simpanan Pokok</option>
+                        <option>Simpanan Wajib</option><option>Simpanan Sukarela</option>
+                        <option>Pendapatan</option><option>Beban</option>
+                    </select></div>
+                    <div class="form-group"><label>Jenis</label><select id="t-jenis">
+                        <option value="debit">Debit (Masuk)</option><option value="kredit">Kredit (Keluar)</option>
+                    </select></div>
+                    <div class="form-group"><label>Jumlah (Rp)</label><input type="number" id="t-jumlah" required></div>
+                    <button type="submit" class="btn">Simpan</button>
+                </form>
+            </div>
+            <div class="card">
+                <h2>Daftar Transaksi</h2>
+                <table id="tbl-transaksi"><tr><th>Tanggal</th><th>Kode</th><th>Keterangan</th><th>Debit</th><th>Kredit</th><th>Aksi</th></tr></table>
+            </div>
+        </div>
+
+        <div id="page-hutangpiutang" class="page hidden">
+            <div class="card">
+                <h2>Input Hutang (Koperasi berhutang ke pihak luar)</h2>
+                <form onsubmit="saveHutang(event)">
+                    <div class="form-group"><label>Nama Kreditur</label><input type="text" id="h-nama" required></div>
+                    <div class="form-group"><label>Jumlah Hutang (Rp)</label><input type="number" id="h-jumlah" required></div>
+                    <div class="form-group"><label>Tanggal Pinjam</label><input type="date" id="h-tanggal" required></div>
+                    <div class="form-group"><label>Jatuh Tempo</label><input type="date" id="h-tempo" required></div>
+                    <div class="form-group"><label>Keterangan</label><textarea id="h-ket"></textarea></div>
+                    <button type="submit" class="btn">Simpan Hutang</button>
+                </form>
+            </div>
+            <div class="card">
+                <h2>Input Piutang (Pihak luar berhutang ke Koperasi)</h2>
+                <form onsubmit="savePiutang(event)">
+                    <div class="form-group"><label>Nama Debitur</label><input type="text" id="pi-nama" required></div>
+                    <div class="form-group"><label>Jumlah Piutang (Rp)</label><input type="number" id="pi-jumlah" required></div>
+                    <div class="form-group"><label>Tanggal Pinjam</label><input type="date" id="pi-tanggal" required></div>
+                    <div class="form-group"><label>Jatuh Tempo</label><input type="date" id="pi-tempo" required></div>
+                    <div class="form-group"><label>Keterangan</label><textarea id="pi-ket"></textarea></div>
+                    <button type="submit" class="btn" style="background:#2980b9">Simpan Piutang</button>
+                </form>
+            </div>
+            <div class="card">
+                <h2>Pembayaran Hutang/Piutang</h2>
+                <form onsubmit="saveBayarHutangPiutang(event)">
+                    <div class="form-group"><label>Jenis</label><select id="by-jenis" required>
+                        <option value="hutang">Bayar Hutang (Koperasi membayar)</option>
+                        <option value="piutang">Terima Piutang (Koperasi menerima)</option>
+                    </select></div>
+                    <div class="form-group"><label>Pilih</label><select id="by-id" required></select></div>
+                    <div class="form-group"><label>Jumlah Bayar (Rp)</label><input type="number" id="by-jumlah" required></div>
+                    <div class="form-group"><label>Tanggal Bayar</label><input type="date" id="by-tanggal" required></div>
+                    <button type="submit" class="btn">Simpan Pembayaran</button>
+                </form>
+            </div>
+            <div class="card">
+                <h2>Daftar Hutang (Koperasi berhutang)</h2>
+                <table id="tbl-hutang"><tr><th>Tanggal</th><th>Kreditur</th><th>Jumlah</th><th>Sisa</th><th>Status</th></tr></table>
+            </div>
+            <div class="card">
+                <h2>Daftar Piutang (Koperasi memberi pinjam)</h2>
+                <table id="tbl-piutang"><tr><th>Tanggal</th><th>Debitur</th><th>Jumlah</th><th>Sisa</th><th>Status</th></tr></table>
+            </div>
+        </div>
+
+        <div id="page-laporan" class="page hidden">
+            <div class="card">
+                <h2>Laporan Keuangan <button onclick="window.print()" class="btn" style="float:right">Print</button></h2>
+                <h3 style="margin-top:20px">Laba Rugi</h3>
+                <table>
+                    <tr><td>Total Pendapatan</td><td class="text-right" id="lap-pendapatan">Rp 0</td></tr>
+                    <tr><td>Total Pengeluaran</td><td class="text-right" id="lap-pengeluaran">Rp 0</td></tr>
+                    <tr style="background:#e8f4f8"><th>Saldo Bersih</th><th class="text-right" id="lap-saldo">Rp 0</th></tr>
+                </table>
+                <h3 style="margin-top:20px">Neraca Simpanan</h3>
+                <table>
+                    <tr><td>Simpanan Pokok</td><td class="text-right" id="lap-pokok">Rp 0</td></tr>
+                    <tr><td>Simpanan Wajib</td><td class="text-right" id="lap-wajib">Rp 0</td></tr>
+                    <tr><td>Simpanan Sukarela</td><td class="text-right" id="lap-sukarela">Rp 0</td></tr>
+                    <tr style="background:#e8f4f8"><th>Total Simpanan</th><th class="text-right" id="lap-total">Rp 0</th></tr>
+                </table>
+                <h3 style="margin-top:20px">Hutang & Piutang</h3>
+                <table>
+                    <tr><td>Hutang (Koperasi berhutang)</td><td class="text-right" id="lap-hutang">Rp 0</td></tr>
+                    <tr><td>Piutang (Koperasi dipinjami)</td><td class="text-right" id="lap-piutang">Rp 0</td></tr>
+                    <tr style="background:#fff3e0"><th>Net Posisi</th><th class="text-right" id="lap-net">Rp 0</th></tr>
+                </table>
+            </div>
+        </div>
+
+        <div id="page-sync" class="page hidden">
+            <div class="card">
+                <h2>📱 Sinkronisasi Data Antar Device</h2>
+                <p style="margin-bottom:15px;color:#666">Pindahkan data dari HP ke PC atau sebaliknya dengan mudah!</p>
+                
+                <div class="sync-buttons">
+                    <button onclick="showQRCode()" class="btn" style="background:#2196F3">📤 Tampilkan QR Code</button>
+                    <button onclick="startScanQR()" class="btn" style="background:#4CAF50">📷 Scan QR Code</button>
+                </div>
+            </div>
+            
+            <div id="qr-display" class="card hidden">
+                <h3>📤 QR Code Data</h3>
+                <p style="color:#666;font-size:14px">Tunjukkan QR ini ke HP lain untuk transfer data:</p>
+                <div class="qr-container">
+                    <div id="qrcode"></div>
+                    <p style="margin-top:15px;color:#999;font-size:12px">Data terkompresi dalam QR Code</p>
+                </div>
+                <button onclick="hideQR()" class="btn" style="background:#666">Tutup</button>
+            </div>
+            
+            <div id="qr-scan" class="card hidden">
+                <h3>📷 Scan QR Code</h3>
+                <p style="color:#666;font-size:14px">Arahkan kamera ke QR Code dari device lain:</p>
+                <div class="scan-area">
+                    <video id="video" autoplay playsinline></video>
+                    <canvas id="canvas" hidden></canvas>
+                </div>
+                <div id="scan-status" style="margin-top:15px;text-align:center;color:#2196F3;font-weight:bold"></div>
+                <button onclick="stopScanQR()" class="btn" style="background:#666;margin-top:15px">Batal Scan</button>
+            </div>
+            
+            <div class="card">
+                <h3>💡 Cara Penggunaan</h3>
+                <ol style="margin-left:20px;line-height:1.8">
+                    <li><b>Kirim Data:</b> Klik "Tampilkan QR Code" → Tunjukkan ke HP lain</li>
+                    <li><b>Terima Data:</b> Klik "Scan QR Code" → Arahkan kamera ke QR</li>
+                    <li>Data akan otomatis tersalin ke device baru</li>
+                    <li>Atau gunakan Export/Import file untuk backup</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let data = { anggota: [], simpanan: [], pinjaman: [], angsuran: [], transaksi: [], hutang: [], piutang: [], bayarHutangPiutang: [] };
+        
+        function init() {
+            const saved = localStorage.getItem('koperasi_data');
+            if (saved) data = JSON.parse(saved);
+        }
+        
+        function sv() { localStorage.setItem('koperasi_data', JSON.stringify(data)); }
+        function fmt(n) { return 'Rp ' + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+        
+        function showPage(p) {
+            document.querySelectorAll('.page').forEach(x => x.classList.add('hidden'));
+            document.getElementById('page-' + p).classList.remove('hidden');
+            document.querySelectorAll('.nav button').forEach(x => x.classList.remove('active'));
+            document.getElementById('nav-' + p).classList.add('active');
+            if (p == 'dashboard') updDash();
+            if (p == 'anggota') rndAnggota();
+            if (p == 'simpanan') { updSel(); rndSimpanan(); }
+            if (p == 'pinjaman') { updSel(); updPinjSel(); rndPinjaman(); }
+            if (p == 'transaksi') rndTrans();
+            if (p == 'hutangpiutang') { rndHutang(); rndPiutang(); updHutangPiutangSel(); }
+            if (p == 'laporan') rndLaporan();
+            if (p == 'sync') { stopScanQR(); hideQR(); }
+        }
+
+        function updDash() {
+            let d = data.transaksi.filter(x => x.jenis == 'debit').reduce((a, b) => a + parseInt(b.jumlah), 0);
+            let k = data.transaksi.filter(x => x.jenis == 'kredit').reduce((a, b) => a + parseInt(b.jumlah), 0);
+            document.getElementById('st-pendapatan').textContent = fmt(d);
+            document.getElementById('st-pengeluaran').textContent = fmt(k);
+            document.getElementById('st-saldo').textContent = fmt(d - k);
+            document.getElementById('st-anggota').textContent = data.anggota.length;
+            let pk = data.simpanan.filter(x => x.jenis == 'Pokok').reduce((a, b) => a + parseInt(b.jumlah), 0);
+            let wj = data.simpanan.filter(x => x.jenis == 'Wajib').reduce((a, b) => a + parseInt(b.jumlah), 0);
+            let sk = data.simpanan.filter(x => x.jenis == 'Sukarela').reduce((a, b) => a + parseInt(b.jumlah), 0);
+            document.getElementById('sum-pokok').textContent = fmt(pk);
+            document.getElementById('sum-wajib').textContent = fmt(wj);
+            document.getElementById('sum-sukarela').textContent = fmt(sk);
+            document.getElementById('sum-total').textContent = fmt(pk + wj + sk);
+            
+            // Hutang Piutang summary on dashboard
+            let ht = data.hutang.filter(h => h.status != 'Lunas').reduce((a, b) => a + parseInt(b.jumlah), 0);
+            let hb = data.bayarHutangPiutang.filter(x => x.jenis == 'hutang').reduce((a, b) => a + parseInt(b.jumlah), 0);
+            let pt = data.piutang.filter(p => p.status != 'Lunas').reduce((a, b) => a + parseInt(b.jumlah), 0);
+            let pb = data.bayarHutangPiutang.filter(x => x.jenis == 'piutang').reduce((a, b) => a + parseInt(b.jumlah), 0);
+            
+            // Add hutang/piutang summary card if not exists
+            let dashHutang = document.getElementById('st-hutang');
+            if (!dashHutang) {
+                let stats = document.querySelector('.stats');
+                stats.innerHTML += '<div class="stat-box"><h3 id="st-hutang">Rp 0</h3><p>Hutang</p></div><div class="stat-box"><h3 id="st-piutang">Rp 0</h3><p>Piutang</p></div>';
+            }
+            document.getElementById('st-hutang').textContent = fmt(ht - hb);
+            document.getElementById('st-piutang').textContent = fmt(pt - pb);
+        }
+
+        function saveAnggota(e) {
+            e.preventDefault();
+            data.anggota.push({
+                id: document.getElementById('a-id').value,
+                nama: document.getElementById('a-nama').value,
+                alamat: document.getElementById('a-alamat').value,
+                telepon: document.getElementById('a-telp').value,
+                tanggal: document.getElementById('a-tanggal').value
+            });
+            sv(); e.target.reset(); rndAnggota(); alert('Tersimpan!');
+        }
+
+        function rndAnggota() {
+            document.getElementById('tbl-anggota').innerHTML = '<tr><th>ID</th><th>Nama</th><th>Telepon</th><th>Aksi</th></tr>' +
+                data.anggota.map(a => '<tr><td>' + a.id + '</td><td>' + a.nama + '</td><td>' + a.telepon + '</td><td><button class="btn-danger" onclick="delAng(' + a.id + ')">Hapus</button></td></tr>').join('');
+        }
+
+        function delAng(id) {
+            if (confirm('Hapus?')) { data.anggota = data.anggota.filter(x => x.id != id); sv(); rndAnggota(); }
+        }
+
+        function updSel() {
+            let o = data.anggota.map(a => '<option value="' + a.id + '">' + a.nama + '</option>').join('');
+            ['s-anggota', 'p-anggota'].forEach(id => { let e = document.getElementById(id); if (e) e.innerHTML = '<option value="">Pilih</option>' + o; });
+        }
+
+        function saveSimpanan(e) {
+            e.preventDefault();
+            data.simpanan.push({
+                anggota_id: document.getElementById('s-anggota').value,
+                jenis: document.getElementById('s-jenis').value,
+                jumlah: document.getElementById('s-jumlah').value,
+                tanggal: document.getElementById('s-tanggal').value
+            });
+            sv(); e.target.reset(); rndSimpanan(); alert('Tersimpan!');
+        }
+
+        function rndSimpanan() {
+            document.getElementById('tbl-simpanan').innerHTML = '<tr><th>Tanggal</th><th>Anggota</th><th>Jenis</th><th>Jumlah</th></tr>' +
+                data.simpanan.map(s => { let a = data.anggota.find(x => x.id == s.anggota_id); return '<tr><td>' + s.tanggal + '</td><td>' + (a ? a.nama : '-') + '</td><td>' + s.jenis + '</td><td class="text-right">' + fmt(s.jumlah) + '</td></tr>'; }).join('');
+        }
+
+        function savePinjaman(e) {
+            e.preventDefault();
+            let j = parseInt(document.getElementById('p-jumlah').value);
+            let b = parseFloat(document.getElementById('p-bunga').value);
+            let t = parseInt(document.getElementById('p-tenor').value);
+            let c = Math.ceil(j / t + j * b / 100);
+            data.pinjaman.push({
+                id: Date.now().toString(),
+                anggota_id: document.getElementById('p-anggota').value,
+                jumlah: j, bunga: b, tenor: t, cicilan: c,
+                tanggal: document.getElementById('p-tanggal').value,
+                status: 'Berjalan'
+            });
+            sv(); e.target.reset(); rndPinjaman(); updPinjSel(); alert('Pinjaman disimpan! Cicilan: ' + fmt(c) + '/bulan');
+        }
+
+        function saveAngsuran(e) {
+            e.preventDefault();
+            let pid = document.getElementById('ang-pinjaman').value;
+            data.angsuran.push({ pinjaman_id: pid, jumlah: document.getElementById('ang-jumlah').value, tanggal: document.getElementById('ang-tanggal').value });
+            let p = data.pinjaman.find(x => x.id == pid);
+            let ta = data.angsuran.filter(x => x.pinjaman_id == pid).reduce((a, b) => a + parseInt(b.jumlah), 0);
+            if (ta >= parseInt(p.jumlah)) p.status = 'Lunas';
+            sv(); e.target.reset(); rndPinjaman(); alert('Angsuran tersimpan!');
+        }
+
+        function rndPinjaman() {
+            document.getElementById('tbl-pinjaman').innerHTML = '<tr><th>Tanggal</th><th>Anggota</th><th>Jumlah</th><th>Cicilan/Bln</th><th>Sisa</th><th>Status</th></tr>' +
+                data.pinjaman.map(p => {
+                    let a = data.anggota.find(x => x.id == p.anggota_id);
+                    let ta = data.angsuran.filter(x => x.pinjaman_id == p.id).reduce((a, b) => a + parseInt(b.jumlah), 0);
+                    let sisa = parseInt(p.jumlah) - ta;
+                    let badge = p.status == 'Lunas' ? 'badge-success' : 'badge-warning';
+                    return '<tr><td>' + p.tanggal + '</td><td>' + (a ? a.nama : '-') + '</td><td class="text-right">' + fmt(p.jumlah) + '</td><td class="text-right">' + fmt(p.cicilan) + '</td><td class="text-right">' + fmt(sisa) + '</td><td><span class="badge ' + badge + '">' + p.status + '</span></td></tr>';
+                }).join('');
+        }
+
+        function updPinjSel() {
+            let o = data.pinjaman.filter(p => p.status == 'Berjalan').map(p => { let a = data.anggota.find(x => x.id == p.anggota_id); return '<option value="' + p.id + '">' + (a ? a.nama : '-') + ' - ' + fmt(p.jumlah) + '</option>'; }).join('');
+            let e = document.getElementById('ang-pinjaman'); if (e) e.innerHTML = '<option value="">Pilih Pinjaman</option>' + o;
+        }
+
+        function saveTransaksi(e) {
+            e.preventDefault();
+            data.transaksi.push({
+                id: Date.now(),
+                tanggal: document.getElementById('t-tanggal').value,
+                kode: document.getElementById('t-kode').value,
+                keterangan: document.getElementById('t-ket').value,
+                akun: document.getElementById('t-akun').value,
+                jenis: document.getElementById('t-jenis').value,
+                jumlah: document.getElementById('t-jumlah').value
+            });
+            sv(); e.target.reset(); rndTrans(); alert('Transaksi tersimpan!');
+        }
+
+        function rndTrans() {
+            document.getElementById('tbl-transaksi').innerHTML = '<tr><th>Tanggal</th><th>Kode</th><th>Keterangan</th><th>Debit</th><th>Kredit</th><th>Aksi</th></tr>' +
+                data.transaksi.map(t => '<tr><td>' + t.tanggal + '</td><td>' + t.kode + '</td><td>' + t.keterangan + '</td><td class="text-right">' + (t.jenis == 'debit' ? fmt(t.jumlah) : '-') + '</td><td class="text-right">' + (t.jenis == 'kredit' ? fmt(t.jumlah) : '-') + '</td><td><button class="btn-danger" onclick="delTrans(' + t.id + ')">Hapus</button></td></tr>').join('');
+        }
+
+        function delTrans(id) {
+            if (confirm('Hapus transaksi?')) { data.transaksi = data.transaksi.filter(x => x.id != id); sv(); rndTrans(); }
+        }
+
+        function rndLaporan() {
+            let d = data.transaksi.filter(x => x.jenis == 'debit').reduce((a, b) => a + parseInt(b.jumlah), 0);
+            let k = data.transaksi.filter(x => x.jenis == 'kredit').reduce((a, b) => a + parseInt(b.jumlah), 0);
+            document.getElementById('lap-pendapatan').textContent = fmt(d);
+            document.getElementById('lap-pengeluaran').textContent = fmt(k);
+            document.getElementById('lap-saldo').textContent = fmt(d - k);
+            let pk = data.simpanan.filter(x => x.jenis == 'Pokok').reduce((a, b) => a + parseInt(b.jumlah), 0);
+            let wj = data.simpanan.filter(x => x.jenis == 'Wajib').reduce((a, b) => a + parseInt(b.jumlah), 0);
+            let sk = data.simpanan.filter(x => x.jenis == 'Sukarela').reduce((a, b) => a + parseInt(b.jumlah), 0);
+            document.getElementById('lap-pokok').textContent = fmt(pk);
+            document.getElementById('lap-wajib').textContent = fmt(wj);
+            document.getElementById('lap-sukarela').textContent = fmt(sk);
+            document.getElementById('lap-total').textContent = fmt(pk + wj + sk);
+            
+            let hutangTotal = data.hutang.filter(h => h.status != 'Lunas').reduce((a, b) => a + parseInt(b.jumlah), 0);
+            let hutangBayar = data.bayarHutangPiutang.filter(x => x.jenis == 'hutang').reduce((a, b) => a + parseInt(b.jumlah), 0);
+            let hutangSisa = hutangTotal - hutangBayar;
+            
+            let piutangTotal = data.piutang.filter(p => p.status != 'Lunas').reduce((a, b) => a + parseInt(b.jumlah), 0);
+            let piutangBayar = data.bayarHutangPiutang.filter(x => x.jenis == 'piutang').reduce((a, b) => a + parseInt(b.jumlah), 0);
+            let piutangSisa = piutangTotal - piutangBayar;
+            
+            document.getElementById('lap-hutang').textContent = fmt(hutangSisa > 0 ? hutangSisa : 0);
+            document.getElementById('lap-piutang').textContent = fmt(piutangSisa > 0 ? piutangSisa : 0);
+            document.getElementById('lap-net').textContent = fmt(piutangSisa - hutangSisa);
+        }
+
+        function exportData() {
+            let dataStr = JSON.stringify(data, null, 2);
+            let blob = new Blob([dataStr], { type: 'application/json' });
+            let url = URL.createObjectURL(blob);
+            let a = document.createElement('a');
+            a.href = url;
+            a.download = 'koperasi-backup-' + new Date().toISOString().split('T')[0] + '.json';
+            a.click();
+        }
+
+        function importData(input) {
+            let file = input.files[0];
+            if (!file) return;
+            let reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    let imported = JSON.parse(e.target.result);
+                    if (confirm('Import akan mengganti data saat ini. Lanjutkan?')) {
+                        data = imported; sv(); alert('Data berhasil diimport!'); showPage('dashboard');
+                    }
+                } catch (err) { alert('File tidak valid!'); }
+            };
+            reader.readAsText(file);
+            input.value = '';
+        }
+
+        // HUTANG PIUTANG FUNCTIONS
+        function saveHutang(e) {
+            e.preventDefault();
+            data.hutang.push({
+                id: Date.now().toString(),
+                nama: document.getElementById('h-nama').value,
+                jumlah: document.getElementById('h-jumlah').value,
+                tanggal: document.getElementById('h-tanggal').value,
+                tempo: document.getElementById('h-tempo').value,
+                keterangan: document.getElementById('h-ket').value,
+                status: 'Belum Lunas'
+            });
+            sv(); e.target.reset(); rndHutang(); updHutangPiutangSel(); alert('Hutang tersimpan!');
+        }
+
+        function savePiutang(e) {
+            e.preventDefault();
+            data.piutang.push({
+                id: Date.now().toString(),
+                nama: document.getElementById('pi-nama').value,
+                jumlah: document.getElementById('pi-jumlah').value,
+                tanggal: document.getElementById('pi-tanggal').value,
+                tempo: document.getElementById('pi-tempo').value,
+                keterangan: document.getElementById('pi-ket').value,
+                status: 'Belum Lunas'
+            });
+            sv(); e.target.reset(); rndPiutang(); updHutangPiutangSel(); alert('Piutang tersimpan!');
+        }
+
+        function saveBayarHutangPiutang(e) {
+            e.preventDefault();
+            let jenis = document.getElementById('by-jenis').value;
+            let id = document.getElementById('by-id').value;
+            let jumlah = parseInt(document.getElementById('by-jumlah').value);
+            let tanggal = document.getElementById('by-tanggal').value;
+            
+            data.bayarHutangPiutang.push({ id: Date.now().toString(), jenis: jenis, ref_id: id, jumlah: jumlah, tanggal: tanggal });
+            
+            if (jenis == 'hutang') {
+                let h = data.hutang.find(x => x.id == id);
+                let totalBayar = data.bayarHutangPiutang.filter(x => x.jenis == 'hutang' && x.ref_id == id).reduce((a, b) => a + parseInt(b.jumlah), 0);
+                if (totalBayar >= parseInt(h.jumlah)) h.status = 'Lunas';
+            } else {
+                let p = data.piutang.find(x => x.id == id);
+                let totalBayar = data.bayarHutangPiutang.filter(x => x.jenis == 'piutang' && x.ref_id == id).reduce((a, b) => a + parseInt(b.jumlah), 0);
+                if (totalBayar >= parseInt(p.jumlah)) p.status = 'Lunas';
+            }
+            sv(); e.target.reset(); rndHutang(); rndPiutang(); updHutangPiutangSel(); alert('Pembayaran tersimpan!');
+        }
+
+        function rndHutang() {
+            document.getElementById('tbl-hutang').innerHTML = '<tr><th>Tanggal</th><th>Kreditur</th><th>Jumlah</th><th>Sisa</th><th>Status</th></tr>' +
+                data.hutang.map(h => {
+                    let totalBayar = data.bayarHutangPiutang.filter(x => x.jenis == 'hutang' && x.ref_id == h.id).reduce((a, b) => a + parseInt(b.jumlah), 0);
+                    let sisa = parseInt(h.jumlah) - totalBayar;
+                    let badge = h.status == 'Lunas' ? 'badge-success' : 'badge-warning';
+                    return '<tr><td>' + h.tanggal + '</td><td>' + h.nama + '</td><td class="text-right">' + fmt(h.jumlah) + '</td><td class="text-right">' + fmt(sisa) + '</td><td><span class="badge ' + badge + '">' + h.status + '</span></td></tr>';
+                }).join('');
+        }
+
+        function rndPiutang() {
+            document.getElementById('tbl-piutang').innerHTML = '<tr><th>Tanggal</th><th>Debitur</th><th>Jumlah</th><th>Sisa</th><th>Status</th></tr>' +
+                data.piutang.map(p => {
+                    let totalBayar = data.bayarHutangPiutang.filter(x => x.jenis == 'piutang' && x.ref_id == p.id).reduce((a, b) => a + parseInt(b.jumlah), 0);
+                    let sisa = parseInt(p.jumlah) - totalBayar;
+                    let badge = p.status == 'Lunas' ? 'badge-success' : 'badge-warning';
+                    return '<tr><td>' + p.tanggal + '</td><td>' + p.nama + '</td><td class="text-right">' + fmt(p.jumlah) + '</td><td class="text-right">' + fmt(sisa) + '</td><td><span class="badge ' + badge + '">' + p.status + '</span></td></tr>';
+                }).join('');
+        }
+
+        function updHutangPiutangSel() {
+            let jenis = document.getElementById('by-jenis').value;
+            let select = document.getElementById('by-id');
+            if (!select) return;
+            
+            if (jenis == 'hutang') {
+                let opts = data.hutang.filter(h => h.status != 'Lunas').map(h => '<option value="' + h.id + '">' + h.nama + ' - ' + fmt(h.jumlah) + '</option>').join('');
+                select.innerHTML = '<option value="">Pilih Hutang</option>' + opts;
+            } else {
+                let opts = data.piutang.filter(p => p.status != 'Lunas').map(p => '<option value="' + p.id + '">' + p.nama + ' - ' + fmt(p.jumlah) + '</option>').join('');
+                select.innerHTML = '<option value="">Pilih Piutang</option>' + opts;
+            }
+        }
+
+        // Update selector when jenis changes
+        document.getElementById('by-jenis').addEventListener('change', updHutangPiutangSel);
+
+        // QR CODE SYNC FUNCTIONS
+        let videoStream = null;
+        let scanInterval = null;
+
+        function showQRCode() {
+            // Clear previous QR
+            document.getElementById('qrcode').innerHTML = '';
+            
+            // Compress data (simple base64 for now)
+            let dataStr = JSON.stringify(data);
+            // If too big, show warning
+            if (dataStr.length > 2000) {
+                alert('Data terlalu besar untuk QR Code. Gunakan Export file sebagai alternatif.');
+                return;
+            }
+            
+            let compressed = btoa(dataStr);
+            
+            // Generate QR
+            new QRCode(document.getElementById('qrcode'), {
+                text: compressed,
+                width: 256,
+                height: 256,
+                colorDark: '#000000',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.L
+            });
+            
+            document.getElementById('qr-display').classList.remove('hidden');
+            document.getElementById('qr-scan').classList.add('hidden');
+        }
+
+        function hideQR() {
+            document.getElementById('qr-display').classList.add('hidden');
+            document.getElementById('qrcode').innerHTML = '';
+        }
+
+        async function startScanQR() {
+            document.getElementById('qr-scan').classList.remove('hidden');
+            document.getElementById('qr-display').classList.add('hidden');
+            document.getElementById('scan-status').textContent = 'Memulai kamera...';
+            
+            try {
+                videoStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: 'environment' } 
+                });
+                let video = document.getElementById('video');
+                video.srcObject = videoStream;
+                
+                document.getElementById('scan-status').textContent = 'Arahkan ke QR Code...';
+                
+                // Start scanning
+                scanInterval = setInterval(scanQRFrame, 500);
+            } catch (err) {
+                document.getElementById('scan-status').textContent = 'Gagal mengakses kamera. Pastikan izin diberikan.';
+                console.error(err);
+            }
+        }
+
+        function stopScanQR() {
+            document.getElementById('qr-scan').classList.add('hidden');
+            
+            if (videoStream) {
+                videoStream.getTracks().forEach(track => track.stop());
+                videoStream = null;
+            }
+            
+            if (scanInterval) {
+                clearInterval(scanInterval);
+                scanInterval = null;
+            }
+        }
+
+        function scanQRFrame() {
+            let video = document.getElementById('video');
+            let canvas = document.getElementById('canvas');
+            
+            if (!video.videoWidth) return;
+            
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            let ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            let imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            let code = jsQR(imageData.data, imageData.width, imageData.height);
+            
+            if (code) {
+                document.getElementById('scan-status').textContent = 'QR Code terdeteksi! Memproses...';
+                try {
+                    let decoded = atob(code.data);
+                    let imported = JSON.parse(decoded);
+                    
+                    if (confirm('Data diterima! Ini akan mengganti data saat ini. Lanjutkan?')) {
+                        data = imported;
+                        sv();
+                        stopScanQR();
+                        alert('Data berhasil disinkronkan!');
+                        showPage('dashboard');
+                    }
+                } catch (e) {
+                    document.getElementById('scan-status').textContent = 'QR Code tidak valid.';
+                }
+            }
+        }
+
+        // Alternative: Share via text/copy
+        function shareDataText() {
+            let dataStr = JSON.stringify(data);
+            let compressed = btoa(dataStr);
+            
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Koperasi Manager Backup',
+                    text: compressed
+                });
+            } else {
+                navigator.clipboard.writeText(compressed);
+                alert('Data sudah dicopy ke clipboard. Paste di device lain dan Import.');
+            }
+        }
+
+        init();
+        showPage('dashboard');
+    </script>
+</body>
+</html>
